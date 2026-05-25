@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공무원 초과근무수당 계산기</title>
+  <style>
+    :root {
+      --primary: #1a3a6b;
+      --primary-light: #2756a0;
+      --accent: #e8641a;
+      --accent-light: #f5a263;
+      --bg: #f0f4fa;
+      --card: #ffffff;
+      --border: #d0daea;
+      --text: #1a2340;
+      --text-sub: #5a6a8a;
+      --success: #1a7a4a;
+      --success-bg: #e6f5ee;
+      --warning: #a05a00;
+      --warning-bg: #fff3e0;
+      --danger: #b01a1a;
+      --danger-bg: #fdeaea;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff;
+      padding: 28px 0 22px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(26,58,107,0.25);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 20px;
+      font-size: 12px;
+      padding: 3px 14px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 30px 16px 60px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(26,58,107,0.07);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon {
+      width: 28px;
+      height: 28px;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .form-group label .required {
+      color: var(--accent);
+      margin-left: 2px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fafbfd;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(39,86,160,0.1);
+      background: #fff;
+    }
+    .form-group .hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+    .input-group {
+      position: relative;
+    }
+    .input-group input {
+      padding-right: 48px;
+    }
+    .input-group .unit {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    /* Row two cols */
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px dashed var(--border);
+      margin: 20px 0;
+    }
+
+    /* ── Salary Table Helper ── */
+    .salary-helper {
+      background: #f5f8ff;
+      border: 1px solid #c8d8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .salary-helper p {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+    .salary-helper .row-2 { gap: 8px; }
+
+    /* ── Button ── */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(26,58,107,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(26,58,107,0.4); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-reset {
+      background: #f0f4fa;
+      color: var(--text-sub);
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .btn-reset:hover { background: #e2e8f0; color: var(--text); }
+
+    /* ── Result Panel ── */
+    #resultPanel {
+      display: none;
+      grid-column: 1 / -1;
+      margin-top: 4px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .result-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .result-date {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .result-summary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      border-radius: 12px;
+      padding: 22px 28px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .result-summary .label {
+      font-size: 14px;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+    .result-summary .amount {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .result-summary .amount span {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .result-summary .sub-info {
+      text-align: right;
+    }
+    .result-summary .sub-info p {
+      font-size: 13px;
+      opacity: 0.8;
+      margin-bottom: 3px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 600px) {
+      .result-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .result-item {
+      border-radius: 10px;
+      padding: 16px;
+      border: 1px solid;
+    }
+    .result-item.overtime { background: #eff5ff; border-color: #b8d0f0; }
+    .result-item.night    { background: #f5f0ff; border-color: #c8b8f0; }
+    .result-item.holiday  { background: #fff5ee; border-color: #f0c898; }
+
+    .result-item .item-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .result-item .item-hours {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .result-item .item-amount {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .result-item .item-formula {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* Cap warning */
+    .cap-notice {
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .cap-notice.ok      { background: var(--success-bg); color: var(--success); }
+    .cap-notice.warn    { background: var(--warning-bg); color: var(--warning); }
+    .cap-notice.over    { background: var(--danger-bg);  color: var(--danger); }
+    .cap-notice .ico    { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .cap-notice strong  { display: block; margin-bottom: 2px; }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 16px;
+    }
+    .breakdown-table th,
+    .breakdown-table td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .breakdown-table th {
+      background: #f5f8ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .breakdown-table tr:last-child td { border-bottom: none; }
+    .breakdown-table td:last-child { text-align: right; font-weight: 600; }
+    .breakdown-table .total-row td {
+      font-weight: 800;
+      color: var(--primary);
+      background: #eff5ff;
+      font-size: 14px;
+    }
+
+    /* ── Info Note ── */
+    .info-note {
+      background: #fff8e6;
+      border: 1px solid #f5d87a;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 12px;
+      color: #7a5a00;
+      line-height: 1.7;
+      margin-top: 16px;
+    }
+    .info-note strong { color: #5a3a00; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: var(--text-sub);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">공직사회 업무지원 도구</div>
+  <h1>공무원 초과근무수당 계산기</h1>
+  <p>「공무원수당 등에 관한 규정」 기준 · 봉급월액 / 209시간 적용</p>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- ── 카드 1: 봉급 정보 ── -->
+    <div class="card">
+      <div class="card-title">
+        <div class="icon">💼</div>
+        봉급 정보
+      </div>
+
+      <!-- 봉급표 조회 헬퍼 -->
+      <div class="salary-helper">
+        <p>📋 직종·직급·호봉으로 봉급월액 자동 조회</p>
+        <div class="row-2">
+          <div class="form-group" style="margin-bottom:0">
+            <label>직종 구분</label>
+            <select id="jobType" onchange="updateGradeList()">
+              <option value="">선택</option>
+              <option value="general">일반직 (행정·기술직군)</option>
+              <option value="research">연구직</option>
+              <option value="police">경찰공무원</option>
+              <option value="fire">소방공무원</option>
+              <option value="education">교육공무원 (교원)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>직급</label>
+            <select id="grade" onchange="updateStepList()">
+              <option value="">-- 직종 선택 후 --</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2" style="margin-top:8px">
+          <div class="form-group" style="margin-bottom:0">
+            <label>호봉</label>
+            <select id="step" onchange="fillSalary()">
+              <option value="">-- 직급 선택 후 --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>조회 결과</label>
+            <input type="text" id="lookupResult" readonly placeholder="봉급월액 (원)" style="background:#f0f4fa; color:var(--primary); font-weight:700;" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>봉급월액 (직접 입력) <span class="required">*</span></label>
+        <div class="input-group">
+          <input type="number" id="baseSalary" placeholder="예: 2500000" min="0" step="1000" />
+          <span class="unit">원</span>
+        </div>
+        <div class="hint">봉급표 조회 또는 직접 입력 가능 · 각종 수당 제외한 순수 봉급</div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-group">
+        <label>상한선 기준 (월)</label>
+        <select id="capHours">
+          <option value="57">57시간 (일반직 기준)</option>
+          <option value="67">67시간 (특수직렬)</option>
+          <option value="99">99시간 (치안·소방 등)</option>
+          <option value="0">상한 없음 (직접 확인)</option>
+        </select>
+        <div class="hint">시간외·휴일근무 합산 월 한도 기준</div>
+      </div>
+    </div>
+
+    <!-- ── 카드 2: 근무 시간 ── -->
+    <div class="card">
+      <div class="card-title">
+        <div class="icon">⏱</div>
+        초과근무 내역
+      </div>
+
+      <div class="form-group">
+        <label>📅 정산 년월</label>
+        <input type="month" id="calcMonth" />
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-group">
+        <label>시간외근무 시간 <span class="required">*</span></label>
+        <div class="input-group">
+          <input type="number" id="overtimeHours" placeholder="예: 20" min="0" max="200" step="0.5" value="0" />
+          <span class="unit">시간</span>
+        </div>
+        <div class="hint">평일 정규근무 시간(09:00~18:00) 외 추가 근무 · 봉급의 1.5배 적용</div>
+      </div>
+
+      <div class="form-group">
+        <label>야간근무 시간</label>
+        <div class="input-group">
+          <input type="number" id="nightHours" placeholder="예: 5" min="0" max="200" step="0.5" value="0" />
+          <span class="unit">시간</span>
+        </div>
+        <div class="hint">22:00 ~ 익일 06:00 근무 · 봉급의 25% 가산 (시간외와 별도 산정)</div>
+      </div>
+
+      <div class="form-group">
+        <label>휴일근무 시간</label>
+        <div class="input-group">
+          <input type="number" id="holidayHours" placeholder="예: 8" min="0" max="200" step="0.5" value="0" />
+          <span class="unit">시간</span>
+        </div>
+        <div class="hint">토·일요일 및 공휴일 근무 · 봉급의 1.5배 적용 (시간외 합산 상한 적용)</div>
+      </div>
+
+      <div class="form-group">
+        <label>공제 시간 (제외)</label>
+        <div class="input-group">
+          <input type="number" id="deductHours" placeholder="예: 1" min="0" max="200" step="0.5" value="0" />
+          <span class="unit">시간</span>
+        </div>
+        <div class="hint">이미 보상받은 시간 또는 산입 제외 시간</div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calculate()">💰 수당 계산하기</button>
+      <button class="btn btn-reset" onclick="resetForm()">↺ 초기화</button>
+    </div>
+
+    <!-- ── 결과 패널 ── -->
+    <div id="resultPanel">
+      <div class="card">
+        <div class="result-header">
+          <div class="result-title">📊 초과근무수당 산정 결과</div>
+          <div class="result-date" id="resultDate"></div>
+        </div>
+
+        <!-- 합계 배너 -->
+        <div class="result-summary" id="resultSummary">
+          <div>
+            <div class="label">지급 예상 총액</div>
+            <div class="amount" id="totalAmount">0 <span>원</span></div>
+          </div>
+          <div class="sub-info" id="resultSubInfo"></div>
+        </div>
+
+        <!-- 항목별 -->
+        <div class="result-grid" id="resultGrid"></div>
+
+        <!-- 상한선 알림 -->
+        <div class="cap-notice" id="capNotice"></div>
+
+        <!-- 세부 명세 -->
+        <table class="breakdown-table" id="breakdownTable">
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>근무시간</th>
+              <th>단가 산식</th>
+              <th>금액</th>
+            </tr>
+          </thead>
+          <tbody id="breakdownBody"></tbody>
+        </table>
+
+        <div class="info-note">
+          <strong>⚠ 유의사항</strong><br />
+          · 본 계산기는 「공무원수당 등에 관한 규정」 제15조 기준으로 산정합니다.<br />
+          · 월 지급 상한: 시간외 + 휴일 합산 <strong>57시간</strong> (일반직 기준), 직종·직렬별 상이.<br />
+          · 야간근무수당은 시간외 또는 휴일근무 중 22:00~06:00 해당분에 가산 지급됩니다.<br />
+          · 초과 시간은 <strong>30분 단위</strong> 절사하여 산정하는 것이 원칙입니다.<br />
+          · 실제 지급액은 소속 기관의 인사담당자 확인 후 최종 결정됩니다.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .grid -->
+</div><!-- .container -->
+
+<footer>
+  공무원 초과근무수당 계산기 · 「공무원수당 등에 관한 규정」 제15조 기준 · 법령 개정 시 수치 변경 필요
+</footer>
+
+<script>
+/* ================================================================
+   봉급표 데이터 (2026년 기준 추정, 원 단위)
+   출처: 공무원보수규정 별표 3 일반직공무원 봉급표 적용
+================================================================ */
+const SALARY_TABLE = {
+  general: {
+    name: '일반직',
+    grades: {
+      '9급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [1770800,1823700,1879800,1937400,1998400,2062200,2129300,2199800,2273700,2351700,
+                      2432900,2518800,2608900,2703000,2800700,2902500,3007700,3117100,3229600,3346100,
+                      3465800,3588700,3714300,3843000,3975200,4109800,4246800,4385600,4524000,4662700,
+                      4800000,4936700];
+        return { step: h, salary: base[i] || 4936700 };
+      }),
+      '8급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [1896100,1952800,2012500,2075200,2141000,2210000,2282300,2358400,2438200,2522200,
+                      2609900,2701800,2797500,2896500,2999200,3105400,3215100,3327800,3444500,3564300,
+                      3687300,3813600,3942500,4074400,4209000,4344400,4480700,4617200,4753800,4888300,
+                      5020900,5152200];
+        return { step: h, salary: base[i] || 5152200 };
+      }),
+      '7급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [2079100,2143600,2211400,2282700,2357600,2436000,2518300,2604900,2695400,2790600,
+                      2889900,2993100,3100600,3212100,3327200,3446500,3569500,3696100,3826100,3959600,
+                      4096300,4234600,4374700,4516000,4657300,4798800,4939200,5078200,5215700,5351900,
+                      5485100,5615600];
+        return { step: h, salary: base[i] || 5615600 };
+      }),
+      '6급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [2315800,2394000,2475800,2561200,2650500,2744100,2841600,2943700,3050000,3161000,
+                      3276500,3396700,3521200,3650400,3783500,3920700,4061500,4206100,4353800,4504400,
+                      4657200,4810900,4965500,5119900,5273100,5424200,5572800,5718400,5860400,5999000,
+                      6133400,6263500];
+        return { step: h, salary: base[i] || 6263500 };
+      }),
+      '5급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [2671000,2767800,2868600,2973400,3082800,3196600,3314700,3437700,3565900,3698900,
+                      3836500,3979100,4126200,4278000,4434100,4594600,4759200,4927400,5099200,5274700,
+                      5453500,5634500,5817200,6001000,6185000,6368800,6550100,6728700,6903500,7073800,
+                      7239000,7397700];
+        return { step: h, salary: base[i] || 7397700 };
+      }),
+      '4급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [3281200,3403700,3530700,3662500,3799200,3940800,4087100,4238400,4394700,4556700,
+                      4723600,4895800,5073200,5255300,5441700,5632200,5826500,6023600,6224000,6425500,
+                      6628000,6830400,7030400,7227400,7420400,7608000,7789500,7963800,8129800,8288000,
+                      8438200,8580200];
+        return { step: h, salary: base[i] || 8580200 };
+      }),
+      '3급': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32].map((h,i) => {
+        const base = [4080400,4237600,4400200,4568700,4743000,4923100,5109200,5301600,5500100,5704900,
+                      5915900,6132600,6354200,6580500,6810200,7042400,7276300,7510700,7744400,7975600,
+                      8202500,8424000,8638300,8844200,9040900,9227100,9402000,9565300,9716500,9856000,
+                      9983200,10097600];
+        return { step: h, salary: base[i] || 10097600 };
+      }),
+    }
+  },
+  police: {
+    name: '경찰공무원',
+    grades: {
+      '순경': Array.from({length:32},(_, i) => ({ step: i+1, salary: [1800000,1856000,1915000,1976000,2040000,2107000,2177000,2250000,2326000,2406000,2489000,2576000,2666000,2760000,2857000,2958000,3062000,3170000,3281000,3395000,3512000,3632000,3754000,3879000,4006000,4135000,4265000,4396000,4527000,4658000,4788000,4916000][i] || 4916000 })),
+      '경장': Array.from({length:32},(_, i) => ({ step: i+1, salary: [1930000,1990000,2053000,2119000,2188000,2261000,2337000,2416000,2499000,2586000,2676000,2770000,2868000,2970000,3075000,3185000,3298000,3416000,3537000,3661000,3789000,3919000,4052000,4187000,4324000,4461000,4599000,4737000,4874000,5010000,5144000,5275000][i] || 5275000 })),
+      '경사': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2080000,2145000,2214000,2286000,2362000,2441000,2524000,2611000,2702000,2797000,2895000,2998000,3104000,3215000,3330000,3449000,3572000,3699000,3830000,3964000,4101000,4241000,4383000,4528000,4673000,4819000,4965000,5110000,5253000,5394000,5531000,5665000][i] || 5665000 })),
+      '경위': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2450000,2531000,2616000,2705000,2798000,2895000,2996000,3101000,3211000,3325000,3443000,3566000,3693000,3824000,3959000,4099000,4243000,4390000,4541000,4696000,4853000,5013000,5175000,5339000,5503000,5666000,5827000,5986000,6140000,6290000,6434000,6571000][i] || 6571000 })),
+      '경감': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2900000,3001000,3107000,3217000,3332000,3452000,3576000,3705000,3838000,3977000,4120000,4268000,4420000,4577000,4738000,4903000,5073000,5246000,5422000,5601000,5782000,5964000,6147000,6329000,6509000,6686000,6860000,7029000,7193000,7350000,7500000,7643000][i] || 7643000 })),
+      '경정': Array.from({length:32},(_, i) => ({ step: i+1, salary: [3450000,3572000,3699000,3831000,3968000,4110000,4257000,4409000,4566000,4728000,4895000,5067000,5244000,5426000,5612000,5803000,5997000,6195000,6396000,6599000,6804000,7009000,7213000,7415000,7614000,7808000,7996000,8178000,8352000,8518000,8674000,8820000][i] || 8820000 })),
+    }
+  },
+  fire: {
+    name: '소방공무원',
+    grades: {
+      '소방사': Array.from({length:32},(_, i) => ({ step: i+1, salary: [1800000,1856000,1915000,1976000,2040000,2107000,2177000,2250000,2326000,2406000,2489000,2576000,2666000,2760000,2857000,2958000,3062000,3170000,3281000,3395000,3512000,3632000,3754000,3879000,4006000,4135000,4265000,4396000,4527000,4658000,4788000,4916000][i] || 4916000 })),
+      '소방교': Array.from({length:32},(_, i) => ({ step: i+1, salary: [1960000,2022000,2087000,2155000,2226000,2301000,2379000,2461000,2547000,2636000,2730000,2827000,2929000,3034000,3144000,3258000,3375000,3497000,3622000,3751000,3882000,4016000,4153000,4292000,4432000,4573000,4713000,4852000,4990000,5126000,5259000,5390000][i] || 5390000 })),
+      '소방장': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2130000,2199000,2271000,2347000,2427000,2511000,2598000,2690000,2786000,2885000,2989000,3097000,3208000,3324000,3444000,3568000,3696000,3828000,3963000,4101000,4243000,4387000,4534000,4682000,4831000,4981000,5130000,5278000,5424000,5566000,5705000,5840000][i] || 5840000 })),
+      '소방위': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2550000,2635000,2724000,2817000,2914000,3015000,3120000,3230000,3344000,3463000,3586000,3714000,3847000,3984000,4125000,4270000,4420000,4573000,4730000,4891000,5054000,5220000,5388000,5557000,5726000,5894000,6060000,6222000,6380000,6533000,6679000,6819000][i] || 6819000 })),
+      '소방경': Array.from({length:32},(_, i) => ({ step: i+1, salary: [3000000,3104000,3213000,3326000,3444000,3567000,3695000,3828000,3966000,4109000,4257000,4410000,4568000,4730000,4897000,5068000,5243000,5422000,5604000,5789000,5975000,6163000,6351000,6538000,6723000,6904000,7081000,7252000,7417000,7574000,7723000,7864000][i] || 7864000 })),
+    }
+  },
+  research: {
+    name: '연구직',
+    grades: {
+      '연구사': Array.from({length:32},(_, i) => ({ step: i+1, salary: [2500000,2585000,2673000,2765000,2861000,2961000,3065000,3173000,3285000,3402000,3524000,3651000,3782000,3918000,4059000,4204000,4354000,4509000,4668000,4831000,4998000,5168000,5341000,5516000,5694000,5873000,6053000,6232000,6410000,6586000,6759000,6928000][i] || 6928000 })),
+      '연구관': Array.from({length:32},(_, i) => ({ step: i+1, salary: [3200000,3314000,3432000,3555000,3683000,3816000,3954000,4097000,4246000,4400000,4560000,4726000,4897000,5074000,5256000,5443000,5636000,5833000,6034000,6239000,6447000,6657000,6869000,7081000,7292000,7501000,7707000,7909000,8106000,8296000,8479000,8653000][i] || 8653000 })),
+    }
+  },
+  education: {
+    name: '교육공무원(교원)',
+    grades: {
+      '2호봉~20호봉': Array.from({length:20},(_, i) => ({ step: i+2, salary: [1850000,1920000,1993000,2069000,2149000,2233000,2321000,2413000,2509000,2610000,2716000,2827000,2942000,3063000,3189000,3321000,3459000,3603000,3753000][i] || 3753000 })),
+    }
+  }
+};
+
+/* ── 직급 목록 업데이트 ── */
+function updateGradeList() {
+  const jobType = document.getElementById('jobType').value;
+  const gradeSelect = document.getElementById('grade');
+  const stepSelect = document.getElementById('step');
+  gradeSelect.innerHTML = '<option value="">선택</option>';
+  stepSelect.innerHTML = '<option value="">-- 직급 선택 후 --</option>';
+  document.getElementById('lookupResult').value = '';
+  if (!jobType || !SALARY_TABLE[jobType]) return;
+  const grades = Object.keys(SALARY_TABLE[jobType].grades);
+  grades.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = g;
+    gradeSelect.appendChild(opt);
+  });
+}
+
+/* ── 호봉 목록 업데이트 ── */
+function updateStepList() {
+  const jobType = document.getElementById('jobType').value;
+  const grade = document.getElementById('grade').value;
+  const stepSelect = document.getElementById('step');
+  stepSelect.innerHTML = '<option value="">선택</option>';
+  document.getElementById('lookupResult').value = '';
+  if (!jobType || !grade) return;
+  const steps = SALARY_TABLE[jobType].grades[grade];
+  if (!steps) return;
+  steps.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.salary;
+    opt.textContent = `${s.step}호봉`;
+    stepSelect.appendChild(opt);
+  });
+}
+
+/* ── 봉급 자동 입력 ── */
+function fillSalary() {
+  const val = document.getElementById('step').value;
+  if (!val) return;
+  document.getElementById('baseSalary').value = val;
+  document.getElementById('lookupResult').value = Number(val).toLocaleString() + ' 원';
+}
+
+/* ── 계산 메인 ── */
+function calculate() {
+  const baseSalary = parseFloat(document.getElementById('baseSalary').value) || 0;
+  if (baseSalary <= 0) {
+    alert('봉급월액을 입력해 주세요.');
+    return;
+  }
+
+  const overtimeHours = Math.max(0, parseFloat(document.getElementById('overtimeHours').value) || 0);
+  const nightHours    = Math.max(0, parseFloat(document.getElementById('nightHours').value) || 0);
+  const holidayHours  = Math.max(0, parseFloat(document.getElementById('holidayHours').value) || 0);
+  const deductHours   = Math.max(0, parseFloat(document.getElementById('deductHours').value) || 0);
+  const capHours      = parseInt(document.getElementById('capHours').value) || 0;
+  const calcMonth     = document.getElementById('calcMonth').value;
+
+  /* 시간 단위: 0.5시간 단위 절사 */
+  const trunc = h => Math.floor(h * 2) / 2;
+
+  /* 상한 적용 (시간외 + 휴일 합산) */
+  let effectiveOvertime = trunc(overtimeHours - deductHours);
+  let effectiveHoliday  = trunc(holidayHours);
+  let cappedTotal = effectiveOvertime + effectiveHoliday;
+  let isOverCap = false, capApplied = false;
+
+  if (capHours > 0 && cappedTotal > capHours) {
+    isOverCap = true;
+    capApplied = true;
+    /* 초과분은 시간외 → 휴일 순으로 절감 */
+    const excess = cappedTotal - capHours;
+    if (effectiveOvertime >= excess) {
+      effectiveOvertime -= excess;
+    } else {
+      effectiveHoliday -= (excess - effectiveOvertime);
+      effectiveOvertime = 0;
+    }
+    effectiveOvertime = Math.max(0, effectiveOvertime);
+    effectiveHoliday  = Math.max(0, effectiveHoliday);
+  }
+
+  /* 단가 = 봉급 ÷ 209 */
+  const unitRate = baseSalary / 209;
+
+  /* 각 수당 계산 */
+  const overtimePay = Math.round(unitRate * 1.5 * effectiveOvertime);
+  const nightPay    = Math.round(unitRate * 0.25 * trunc(nightHours));
+  const holidayPay  = Math.round(unitRate * 1.5 * effectiveHoliday);
+  const totalPay    = overtimePay + nightPay + holidayPay;
+
+  /* UI 업데이트 */
+  const resultPanel = document.getElementById('resultPanel');
+  resultPanel.style.display = 'block';
+  resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  /* 날짜 표시 */
+  if (calcMonth) {
+    const [y, m] = calcMonth.split('-');
+    document.getElementById('resultDate').textContent = `${y}년 ${parseInt(m)}월 정산`;
+  } else {
+    const now = new Date();
+    document.getElementById('resultDate').textContent = `${now.getFullYear()}년 ${now.getMonth()+1}월 정산`;
+  }
+
+  /* 총액 */
+  document.getElementById('totalAmount').innerHTML = `${totalPay.toLocaleString()} <span>원</span>`;
+
+  /* 서브 정보 */
+  document.getElementById('resultSubInfo').innerHTML = `
+    <p>시간당 단가: ${Math.round(unitRate).toLocaleString()}원 (봉급÷209)</p>
+    <p>시간외·휴일 합산: ${(effectiveOvertime + effectiveHoliday).toFixed(1)}시간</p>
+    ${capApplied ? `<p style="color:#ffcc88">⚠ 상한(${capHours}h) 초과 조정됨</p>` : ''}
+  `;
+
+  /* 항목 카드 */
+  document.getElementById('resultGrid').innerHTML = `
+    <div class="result-item overtime">
+      <div class="item-label">⏰ 시간외근무수당</div>
+      <div class="item-hours">${effectiveOvertime.toFixed(1)}시간 (입력: ${overtimeHours}h)</div>
+      <div class="item-amount">${overtimePay.toLocaleString()}원</div>
+      <div class="item-formula">봉급÷209 × 1.5 × ${effectiveOvertime.toFixed(1)}h</div>
+    </div>
+    <div class="result-item night">
+      <div class="item-label">🌙 야간근무수당</div>
+      <div class="item-hours">${trunc(nightHours).toFixed(1)}시간 (입력: ${nightHours}h)</div>
+      <div class="item-amount">${nightPay.toLocaleString()}원</div>
+      <div class="item-formula">봉급÷209 × 0.25 × ${trunc(nightHours).toFixed(1)}h</div>
+    </div>
+    <div class="result-item holiday">
+      <div class="item-label">📅 휴일근무수당</div>
+      <div class="item-hours">${effectiveHoliday.toFixed(1)}시간 (입력: ${holidayHours}h)</div>
+      <div class="item-amount">${holidayPay.toLocaleString()}원</div>
+      <div class="item-formula">봉급÷209 × 1.5 × ${effectiveHoliday.toFixed(1)}h</div>
+    </div>
+  `;
+
+  /* 상한 알림 */
+  const capEl = document.getElementById('capNotice');
+  if (capHours === 0) {
+    capEl.className = 'cap-notice warn';
+    capEl.innerHTML = `<div class="ico">ℹ</div><div><strong>상한선 미적용</strong>소속 기관 규정에 따른 월 한도를 별도 확인하세요.</div>`;
+  } else if (isOverCap) {
+    capEl.className = 'cap-notice over';
+    capEl.innerHTML = `<div class="ico">⛔</div><div><strong>월 상한(${capHours}시간) 초과 — 초과분 자동 절감 적용</strong>입력한 시간(${(overtimeHours + holidayHours).toFixed(1)}h)이 월 한도를 초과하여 지급 가능 시간으로 조정되었습니다.</div>`;
+  } else {
+    const remaining = capHours - (effectiveOvertime + effectiveHoliday);
+    capEl.className = 'cap-notice ok';
+    capEl.innerHTML = `<div class="ico">✅</div><div><strong>월 상한 이내</strong>현재 ${(effectiveOvertime + effectiveHoliday).toFixed(1)}시간 / ${capHours}시간 사용 · 잔여 ${remaining.toFixed(1)}시간</div>`;
+  }
+
+  /* 세부 명세 */
+  const tbody = document.getElementById('breakdownBody');
+  tbody.innerHTML = `
+    <tr>
+      <td>봉급월액</td>
+      <td colspan="2">기준</td>
+      <td>${baseSalary.toLocaleString()}원</td>
+    </tr>
+    <tr>
+      <td>시간당 단가</td>
+      <td colspan="2">봉급 ÷ 209시간</td>
+      <td>${Math.round(unitRate).toLocaleString()}원</td>
+    </tr>
+    <tr>
+      <td>시간외근무수당</td>
+      <td>${effectiveOvertime.toFixed(1)}시간</td>
+      <td>단가 × 1.5배</td>
+      <td>${overtimePay.toLocaleString()}원</td>
+    </tr>
+    <tr>
+      <td>야간근무수당</td>
+      <td>${trunc(nightHours).toFixed(1)}시간</td>
+      <td>단가 × 0.25배</td>
+      <td>${nightPay.toLocaleString()}원</td>
+    </tr>
+    <tr>
+      <td>휴일근무수당</td>
+      <td>${effectiveHoliday.toFixed(1)}시간</td>
+      <td>단가 × 1.5배</td>
+      <td>${holidayPay.toLocaleString()}원</td>
+    </tr>
+    <tr class="total-row">
+      <td colspan="3">합계 (세전)</td>
+      <td>${totalPay.toLocaleString()}원</td>
+    </tr>
+  `;
+}
+
+/* ── 초기화 ── */
+function resetForm() {
+  document.getElementById('baseSalary').value = '';
+  document.getElementById('overtimeHours').value = '0';
+  document.getElementById('nightHours').value = '0';
+  document.getElementById('holidayHours').value = '0';
+  document.getElementById('deductHours').value = '0';
+  document.getElementById('jobType').value = '';
+  document.getElementById('grade').innerHTML = '<option value="">-- 직종 선택 후 --</option>';
+  document.getElementById('step').innerHTML = '<option value="">-- 직급 선택 후 --</option>';
+  document.getElementById('lookupResult').value = '';
+  document.getElementById('calcMonth').value = '';
+  document.getElementById('capHours').value = '57';
+  document.getElementById('resultPanel').style.display = 'none';
+}
+
+/* ── 현재 월 기본 설정 ── */
+(function () {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('calcMonth').value = `${y}-${m}`;
+})();
+</script>
+</body>
+</html>
